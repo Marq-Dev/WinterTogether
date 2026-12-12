@@ -1,0 +1,30 @@
+name: Winter Together tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Test sync, simulated multiplayer, bindings and the installer
+        shell: powershell
+        run: .\Test.ps1 -Portable
+      - name: Verify both public downloads against the publisher key
+        if: github.event_name == 'release'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        shell: powershell
+        run: .\tests\Release.ps1 -Tag $env:RELEASE_TAG
