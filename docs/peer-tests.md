@@ -1,6 +1,6 @@
 # Winter Together peer tests
 
-The tests ran on Windows x64 on 12 December 2026 with Steam build **27330002**, the base mod 1.15.95, its launcher 1.16.38, and MSCLoader 1.4.2. The Winter Together 0.2.0 DLL tested here had SHA-256 **424DACC8459B42AAF824E6CFE22D050344D9EAF8CDC88507BCE0752D9362AE6B** and field schema **4914A3C1**.
+The tests ran on Windows x64 on 12 December 2026 with Steam build **27330002**, the base mod 1.15.95, its launcher 1.16.38, and MSCLoader 1.4.2. The Winter Together 0.2.0 DLL tested here had SHA-256 **BB026BFB440B8F081309156B36AC955F645B6CBEEAA0B26967FEB19ACE72D533** and field schema **4914A3C1**.
 
 ## What the checks measure
 
@@ -14,26 +14,28 @@ For a stronger recovery check, the probe deliberately changes **71 inactive fiel
 
 ## Observed results
 
-The original two-player scenario passed with the same binary. Host and guest matched vehicle parts, item and mesh files. Both resolved 215 initial fields and then all 237. The guest observed both test changes and their reversal. The host logged the guest's acknowledgments. The run is archived locally under **0db70e98b3**.
+The two-player scenario **3a7be90a58** passed with the same binary. Host and guest matched vehicle parts, item and mesh files. Both resolved 215 initial fields and then all 237. The guest observed both test changes and their reversal. The host logged the guest's acknowledgments.
 
-The three-player run **a4de782852** transferred 20 files on each of three connections. The first guest joined as player 1. The late guest joined as player 2. After the test stopped player 2's process, the host removed its subscription 135 seconds after the preceding save transfer. Player 1 stayed connected and recovered all 71 changed fields while alone with the host. The late guest then reconnected from the same disposable profile as player 3.
+The three-player run **af89831629** transferred 20 files on each of three connections. The first guest joined as player 1. The late guest joined as player 2. After the test stopped player 2's process, the host removed its subscription 135 seconds after the preceding save transfer. Player 1 stayed connected and recovered all 71 changed fields while alone with the host. The late guest then reconnected from the same disposable profile as player 3.
 
 | Three-player run | Player 1 | Player 2 | Player 3 after restart |
 | --- | ---: | ---: | ---: |
-| Host snapshots matched at 215/215 | 2 | 2 | 0 |
-| Partial 215/237 matches | 1 | 0 | 1 |
+| Host snapshots matched at 215/215 | 3 | 2 | 0 |
+| Partial 215/237 matches | 0 | 0 | 1 |
 | Host snapshots matched at 237/237 | 12 | 2 | 3 |
-| Acknowledgments logged by host | 14 | 4 | 3 |
+| Acknowledgments logged by host | 15 | 4 | 3 |
 | Distinct native fields verified | 237 | 237 | 237 |
-| Incremental packets verified | 176 | 4 | 24 |
-| Incremental values compared | 704 | 16 | 96 |
+| Incremental packets verified | 177 | 5 | 23 |
+| Incremental values compared | 708 | 20 | 92 |
 | Deliberate changes recovered | 71/71 | 71/71 | 71/71 |
 
-The two guests saw the host change the bidder's budget from 0 to 1 and Uncle's flag from false to true in 267 ms and 214 ms respectively. They saw the originals return in 310 ms and 495 ms. These are single observations on one PC. All 816 incremental value comparisons succeeded.
+The two guests saw the host change the bidder's budget from 0 to 1 and Uncle's flag from false to true in 283 ms and 252 ms respectively. They saw the originals return in 207 ms and 298 ms. These are single observations on one PC. All 820 incremental value comparisons across 205 packets succeeded.
 
-The host recorded **21 acknowledgments for 21 complete matches**. Neither partial match triggered an acknowledgment. During the first list activation, player 1's native slots already held the expected values when the plugin still had 22 unbound slots. On reconnect, player 3 initially lacked the 22 slots entirely. The host sent a full snapshot at 13:40:15 and received no acknowledgment for that partial match. After the lists initialized, the next full snapshot was acknowledged at 13:40:20. An earlier test binary had acknowledged incomplete snapshots. The reconnect check now fails if that behavior returns.
+The host recorded **22 acknowledgments for 22 complete matches**. On reconnect, player 3 initially lacked the 22 auction slots. The host sent a full snapshot at 13:51:21 and received no acknowledgment for that partial match. After the lists initialized, the next full snapshot was acknowledged at 13:51:25. An earlier test binary had acknowledged incomplete snapshots. The reconnect check now fails if that behavior returns.
 
-The test verified matching SHA-256 hashes for the vehicle parts, item and mesh files on every transfer and checked that the user's original save files retained their hashes and modification times. The four Unity logs contained no exception traces. They still contained 100 list-index messages and 37 disposed-sound errors. The cause and gameplay impact of those messages remain unresolved.
+Each guest visit verified the taxi job stage, meeting day, timer and market stall rental days against the host. The [milestone tests](milestones.md) cover actual taxi and rental events separately.
+
+The test verified matching SHA-256 hashes for the vehicle parts, item and mesh files on every transfer and checked that the user's original save files retained their hashes and modification times. The four Unity logs contained no exception traces. They still contained 109 list-index messages and 44 disposed-sound errors. The gameplay impact of those messages remains unresolved.
 
 ## Reproduction
 

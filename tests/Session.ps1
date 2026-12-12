@@ -433,3 +433,4 @@ try {
         }
     }
 }
+& "$PSScriptRoot\Diagnostics.ps1" -Run $run -Baseline:$Baseline

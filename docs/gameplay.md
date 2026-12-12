@@ -1,20 +1,24 @@
 # Winter Together gameplay checks
 
-## Local two-player run on December 12, 2026
+## Local two-player runs on December 12, 2026
 
-**All 19 checks passed** on Steam build 27330002 with Winter Together 0.2.0 and base mod 1.15.95. The tested plugin's SHA-256 was `424DACC8459B42AAF824E6CFE22D050344D9EAF8CDC88507BCE0752D9362AE6B`. Both peers matched all 215 active fields. The remaining 22 belong to the inactive auction database. The player's original saves were unchanged. Distances below use sampled positions rounded to the nearest centimetre.
+We ran Winter Together 0.2.0 on Steam build 27330002 with base mod 1.15.95. The tested plugin's SHA-256 was `BB026BFB440B8F081309156B36AC955F645B6CBEEAA0B26967FEB19ACE72D533`. Both peers matched all 215 active fields. The remaining 22 belong to the inactive auction database. The player's original saves were unchanged. Distances below use sampled positions rounded to the nearest centimetre.
+
+The first run passed **18 of 19 checks**. The towing test placed the host next to the Gifu's front hook. The host logged a push and a 15 km/h collision with the road. The truck moved about 3.55 m before the second click. Both games saw the held rope and then its removal, but the host never formed the joint. A repeat with the same setup passed 19 of 19, with the hooks 3.07 m apart when connected.
+
+**Both runs with the updated towing test passed all 19 checks.** The test now positions the host near the parked truck first, gives its physics time to settle and stands the host between the hooks before clicking. The host recorded 2.04 m between the hooks before each click in both runs. The gameplay plugin was identical in all four runs. The table gives measurements from the first run with the updated test.
 
 | Scenario | Observed in both game processes |
 | --- | --- |
 | Player position | The guest's avatar for the host was 0.25 m below the host controller, with the same horizontal coordinates. |
-| Driver and passenger | The host drove the Sorbet while the guest occupied seat 0. The host opened the right rear door to 80° and the guest closed it. The car moved 5.17 m. |
-| Driver handoff | Both players exited. The guest then took the wheel and drove another 4.97 m. Final positions differed by 0.01 m. |
+| Driver and passenger | The host drove the Sorbet while the guest occupied seat 0. The host opened the right rear door to 80° and the guest closed it. The car moved 5.28 m. |
+| Driver handoff | Both players exited. The guest then took the wheel and drove another 4.96 m. Final positions matched to the centimetre. |
 | Store | The guest reserved two packs of sausages. Both shelves showed 10 remaining from 12. The guest's balance fell from 2,140 to 2,120 mk while the host kept 2,140 mk. The same shopping bag appeared at the register in both games. |
-| Corris | The host installed the top radiator hose, VIN2021, and tightened its first bolt three steps. Both sockets held VIN2021 and each game's first bolt read 3. |
+| Corris | The host installed the steering column, VIN2110, and tightened its first bolt three steps. Both sockets held VIN2110 and each game's first bolt read 3. |
 | Paid auction outcomes | Both previously disabled vehicles became active root objects, registered for vehicle sync and had matching paid flags. The guest received the hydrocopter key. |
 | Towing | A rope linked the Sorbet's rear hook to the Gifu's front hook. Both games reported a joint and subsequently no rope or remaining hook endpoints. |
-| Tractor hitch | Both games started unhitched, then reported a physical joint between the Kekmet and the flatbed. The flatbed moved 30.57 m and its final coordinates matched to the centimetre. The joint remained connected. |
-| Loose cargo | Both games tracked the same spanner set on the moving flatbed. Its position differed by 9 cm in motion and about 6 cm at the final sample. |
+| Tractor hitch | Both games started unhitched, then reported a physical joint between the Kekmet and the flatbed. The flatbed moved 30.18 m and its final positions differed by about 2 cm. The joint remained connected. |
+| Loose cargo | Both games tracked the same spanner set on the moving flatbed. Its position differed by 4 cm in motion and 2 cm at the final sample. |
 
 Unity also logged list index messages on both peers and disposed sound errors on the host. [Verification](verification.md) tracks those diagnostics separately from the gameplay assertions.
 

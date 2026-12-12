@@ -27,6 +27,7 @@ public sealed class GameplayProbe : Mod
     float start, next;
     int step;
     int handoff;
+    int towStep;
     PlayMakerFSM mount;
     GameObject trailer;
 
@@ -49,7 +50,7 @@ public sealed class GameplayProbe : Mod
             !Application.persistentDataPath.Replace('/', '\\').StartsWith(profile + "\\LocalLow\\")) return;
         dir = Path.Combine(profile, "logs");
         host = id.EndsWith("host", StringComparison.Ordinal);
-        start = -1; step = 0; handoff = 0;
+        start = -1; step = 0; handoff = 0; towStep = 0;
         foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             if (assembly.GetType("MWCoop.CoopApi", false) != null) coop = assembly;
         if (coop == null) { Log("ERROR missing base mod"); End(); return; }
@@ -81,11 +82,42 @@ public sealed class GameplayProbe : Mod
     void StoreVisit()
     {
         var register = (GameObject)Call("Game", "FindAny", Store);
+        if (!register) throw new InvalidOperationException("Cannot find register");
+        StandAt(register.transform.position + Vector3.up * 0.5f - register.transform.forward);
+    }
+    void StandAt(Vector3 position)
+    {
         var cc = (CharacterController)Call("PlayerSync", "get_LocalController");
-        if (!register || !cc || !cc.enabled) throw new InvalidOperationException("Cannot stand at register");
+        if (!cc || !cc.enabled) throw new InvalidOperationException("Cannot position the player");
         cc.enabled = false;
-        try { cc.transform.position = register.transform.position + Vector3.up * 0.5f - register.transform.forward; }
+        try { cc.transform.position = position; }
         finally { cc.enabled = true; }
+    }
+    void StageTow(float t)
+    {
+        // Wake the parked Gifu before the base test places the Sorbet. The
+        // default test walk can spawn the player against the bumper and push
+        // the truck out of reach. Stand between the two hooks for the clicks.
+        if (host && towStep == 0)
+        {
+            var truck = (Rigidbody)Call("VehicleSync", "Body", "GIFU");
+            var front = truck.transform.Find("HookFront");
+            StandAt(front.position + Vector3.up * 0.5f + truck.transform.right * 4f);
+            Log("Tow approach " + Pos(front));
+            towStep++;
+        }
+        if (t < 49) return;
+        float clock = 24 + (t - 49) * 2;
+        Call("Tow", "Test", "remorque", clock);
+        if (!host || towStep >= 3 || clock < (towStep == 1 ? 29f : 33f)) return;
+        var a = ((Rigidbody)Call("VehicleSync", "Body", Car)).transform.Find("HookRear");
+        var b = ((Rigidbody)Call("VehicleSync", "Body", "GIFU")).transform.Find("HookFront");
+        if (towStep == 1)
+        {
+            var side = Vector3.Cross(Vector3.up, b.position - a.position).normalized;
+            StandAt((a.position + b.position) * 0.5f + side + Vector3.up * 0.5f);
+        }
+        Log("Tow spacing " + towStep++ + " " + Vector3.Distance(a.position, b.position).ToString("F2", culture));
     }
     void FindLoosePart()
     {
@@ -197,7 +229,7 @@ public sealed class GameplayProbe : Mod
             if (t >= 26 && t < 42) { Handoff(t); return; }
             if (t >= 42) t -= 16;
             if (host && t >= 16 && t < 19.2f) Call("VehicleSync", "TestLaunch", Car, 1.8f);
-            if (t >= 45 && t < 72) Call("Tow", "Test", "remorque", 24f + (t - 45) * 1.8f);
+            if (t >= 45 && t < 72) StageTow(t);
             if (t >= 72 && t < 114 && File.Exists(Path.Combine(dir, "gameplay.flatbed")))
                 Call("Jobs", "TestTrailer");
             if (step < at.Length && t >= at[step])
