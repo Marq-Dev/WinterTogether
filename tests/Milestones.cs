@@ -28,7 +28,7 @@ public sealed class Milestones : Mod
 
     private readonly List<Field> fields = new List<Field>();
     private string logs, previous, baseline, taxiState, stallState;
-    private bool host, running, finished;
+    private bool host, running, finished, sawBoth, confirmedIdle;
     private PlayMakerFSM taxi, stall;
     private float deadline, sampleAt;
 
@@ -202,7 +202,18 @@ public sealed class Milestones : Mod
                 Log("Stable " + now + " taxi=" + taxi.ActiveStateName + " stall=" + stall.ActiveStateName);
                 sampleAt = 0;
             }
-            if (!host) return;
+            if (!host)
+            {
+                if (taxi.ActiveStateName == "Delay 2" && stall.ActiveStateName == "Wait trigger")
+                    sawBoth = true;
+                if (sawBoth && !confirmedIdle && taxi.ActiveStateName == "Off" && stall.ActiveStateName == "State 1" &&
+                    (int)fields[0].Read() == 0 && (int)fields[2].Read() < 1)
+                {
+                    confirmedIdle = true;
+                    Log("Both idle " + now);
+                }
+                return;
+            }
             if (!running && File.Exists(Path.Combine(logs, "milestones.begin"))) Apply();
             else if (running && (Time.realtimeSinceStartup > deadline || File.Exists(Path.Combine(logs, "milestones.end")))) Restore();
         }

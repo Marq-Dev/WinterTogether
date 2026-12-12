@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [string] $Plugin = "$PSScriptRoot\..\dist\WinterTogether.dll",
-    [string] $Game = "${env:ProgramFiles(x86)}\Steam\steamapps\common\My Winter Car"
+    [string] $Game = "${env:ProgramFiles(x86)}\Steam\steamapps\common\My Winter Car",
+    [switch] $Settled
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -21,6 +22,13 @@ function Invoke-GameplayProbe {
     Wait-Session 'initial shared world' {
         (Read-SessionLog "$h\WinterTogether.log") -match 'Snapshot acknowledged by #1' -and
         (Read-SessionLog "$g\WinterTogether.log") -match 'Snapshot received from host, matched [1-9]'
+    }
+    # The base mod registers jobs and world machines in separate, delayed scans.
+    # By default probe immediately to keep exercising the early join window.
+    if ($Settled) {
+        Write-Host 'Waiting 20 seconds after the initial shared snapshot before probing.'
+        $readyAt = [DateTime]::UtcNow.AddSeconds(20)
+        Wait-Session 'job and world registration window' { [DateTime]::UtcNow -ge $readyAt } 25
     }
     foreach ($dir in $h,$g) { [IO.File]::WriteAllText("$dir\milestones.ready", '') }
     Wait-Session 'native observations' {
@@ -46,7 +54,19 @@ function Invoke-GameplayProbe {
         (Read-SessionLog "$h\Milestones.log").Contains("Restored $initial") -and
         (Read-SessionLog "$g\Milestones.log") -match ("(?s)Stable " + [regex]::Escape($changed) + ".*Stable " + [regex]::Escape($initial))
     } 8
+    $guestEvidence = Read-SessionLog "$g\Milestones.log"
+    if (!$guestEvidence.Contains("Stable $changed taxi=Delay 2 stall=Wait trigger")) {
+        throw 'The guest missed the taxi appointment or rental stall transition.'
+    }
+    if ($guestEvidence -match 'RentalDays=14,') { throw 'The guest received two rental periods.' }
+    # The stall rechecks the rental after eight seconds. Do not force a reset.
+    Wait-Session 'both guest jobs back to idle' {
+        (Read-SessionLog "$g\Milestones.log").Contains("Both idle $initial")
+    } 18
     Write-Host (Read-SessionLog "$g\Milestones.log")
+    if ((Read-SessionLog "$h\mwcoop.log") -match '(?:quete|monde) de #1 : (?:JOBS/TAXIJOB|FleaMarket/SaleTable)::Logic#0 ') {
+        throw 'A guest job transition echoed back to the host.'
+    }
 }
 
 & "$PSScriptRoot\Session.ps1" -Plugin $Plugin -Game $Game -Gameplay -ObserveSeconds 2

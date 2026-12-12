@@ -27,6 +27,22 @@ internal static class ReleaseTests
                     : File.ReadAllBytes(Path.Combine(source, name.Contains("-") ? "updates" : "", name));
                 if (Install.Hash(bytes) != hash) throw new InvalidDataException("Incorrect hash for " + name);
             }
+            if (web)
+            {
+                // Use the actual updater too. With the public latest URL its
+                // second request must resolve via the versioned release tag.
+                string folder = Path.Combine(Path.GetTempPath(), "WinterTogether-verify-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(folder);
+                try
+                {
+                    var updater = new Updates(folder);
+                    string path = updater.Check(source);
+                    if (path != Path.Combine(folder, "WinterTogether-" + version + ".exe") ||
+                        Install.Hash(File.ReadAllBytes(path)) != hash || updater.Check(folder) != path)
+                        throw new InvalidDataException("The production updater could not stage the signed package.");
+                }
+                finally { Directory.Delete(folder, true); }
+            }
             Console.WriteLine("Verified Winter Together {0}, installer and update SHA-256 {1}", version, hash);
             return 0;
         }

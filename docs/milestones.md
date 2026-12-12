@@ -16,12 +16,23 @@ On the host, the test sent two native PlayMaker events. The game itself decided 
 | Advertising | Two list edits | Mailbox slots 3 and 24 changed from false to true. |
 | Hockey | Four list edits | The raw standings value for team slot 0 increased by two. Its wins and goals increased by one each. Team slot 11 gained one loss. |
 
-The first run recorded the complete guest change 167 ms after the host log entry and restoration 420 ms after the host restore entry. The second run took 152 ms and 424 ms respectively. The second test also required the changed values and the restored values to stay stable on the guest for at least one second. Both runs used the same plugin with a SHA-256 digest starting with `424DACC8459B42AA`. These are observations on one PC. The original save files retained their hashes and modification times.
+## Timing and active jobs
 
-**The guest's active job states stayed idle during the observation.** While the host's taxi and stall had entered `Delay 2` and `Wait trigger`, the guest still showed `Off` and `State 1`. The numbers synchronized. A guest may still need the host to perform the next step of either job.
+The first tests exposed two guest problems. The engine can miss taxi events during its initial registration window. The stall could have seven days left but stay idle even after the engine's registration pass. We compared the same events immediately after joining and after a 20-second wait.
+
+[ProgressCompatibility](../src/Sync/ProgressCompatibility.cs) recognizes the two tested game and engine modules. When a guest receives a new appointment or rental and its controller is still idle, the fix enters the waiting state directly after applying the packet. It leaves a running controller alone and uses the engine's replay guard to prevent feedback. It never sends a second rental, recalculates the meeting date or sends money.
+
+| Test timing | Before the fix | After the fix |
+| --- | --- | --- |
+| Immediate | Guest remained idle on both jobs | Guest entered the same taxi appointment and stall waiting states as the host. All 14 values arrived after 400 ms. |
+| 20 seconds after the first snapshot | Taxi transitioned but the stall stayed idle | The engine handled the taxi and the fix woke the stall. All 14 values arrived after 439 ms. |
+
+These timings compare single observations on one PC, using the plugin whose SHA-256 starts with `BB026BFB440B8F08`. Both guests showed the same appointment day and exactly seven rental days. Each of the 14 changed values and then its original value held for at least one second. The original saves retained their hashes and modification times.
 
 ## Reproduction and limits
 
-After [preparing the test dependencies](../README.md#build-and-test), run `./tests/Milestones.ps1` from PowerShell on a trusted network. The base mod's IP host listens on all interfaces. The script compiles the test mod for disposable copies only, starts a fresh host and one localhost guest, checks their save paths and initial synchronization, then runs the events and verifies recovery. Each run keeps diagnostic logs and the exact plugin SHA-256 digest after cleanup. The test mod makes no Steam calls and sends no payment or achievement events.
+After [preparing the test dependencies](../README.md#build-and-test), run `.\tests\Milestones.ps1` from PowerShell on a trusted network. Repeat with `.\tests\Milestones.ps1 -Settled` for the 20-second delay. The test verifies both guest transitions, looks for a duplicate rental or an echo back to the host, and lets the stall recheck its own lease after eight seconds before verifying both jobs are idle again.
 
-The tests exercise the state changes downstream of a phone call and a rental transaction. Phone input, money movement, earning the job, completing a route, selling an item, NPC dialogue, playing a hockey season and progression across a campaign remain unverified. See [story coverage](story.md) for the other scenarios.
+The script compiles the test mod for disposable copies only, starts a fresh host and one localhost guest, checks their save paths and initial synchronization, then runs the events and verifies recovery. The IP host listens on all interfaces. The test mod makes no Steam calls and sends no payment or achievement events.
+
+The tests exercise state changes downstream of a call and a rental transaction. Phone input, money movement, earning the job, completing a route, selling an item, NPC dialogue, playing a hockey season and progression across a campaign remain unverified. See [story coverage](story.md) for other scenarios.

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using HutongGames.PlayMaker;
 using UnityEngine;
 
@@ -11,6 +12,7 @@ namespace WinterTogether
         private readonly bool global;
         internal readonly Func<object> Read;
         internal readonly Action<object> Write;
+        internal PlayMakerFSM Machine { get { return owner as PlayMakerFSM; } }
         internal bool Alive { get { return global || owner != null; } }
 
         internal Binding(UnityEngine.Object owner, Func<object> read, Action<object> write)
@@ -31,8 +33,11 @@ namespace WinterTogether
         private Binding[] targets;
         internal int Bound { get; private set; }
 
-        internal GameWorld(Catalog fields, Action<string> report)
+        internal readonly ProgressCompatibility Progress;
+
+        internal GameWorld(Catalog fields, Assembly engine, Action<string> report)
         {
+            Progress = new ProgressCompatibility(engine, report);
             catalog = fields; log = report;
             for (int i = 0; i < fields.Count; i++)
             {
@@ -155,7 +160,13 @@ namespace WinterTogether
             if (target == null) return false;
             try
             {
-                if (!object.Equals(target.Read(), value)) target.Write(value);
+                object before = target.Read();
+                if (!object.Equals(before, value))
+                {
+                    target.Write(value);
+                    if (value is int && before is int)
+                        Progress.Changed(catalog[index], target, (int)before, (int)value);
+                }
                 return true;
             }
             catch (Exception e) { Warn(index, e.Message); return false; }

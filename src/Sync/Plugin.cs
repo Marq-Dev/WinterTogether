@@ -149,7 +149,7 @@ namespace WinterTogether
                     fields = new Catalog();
                     Story.Register(fields);
                     December.Register(fields);
-                    world = new GameWorld(fields, Log);
+                    world = new GameWorld(fields, api.Active.Method.DeclaringType.Assembly, Log);
                     flatbed = new FlatbedCompatibility(api.Active.Method.DeclaringType.Assembly, Log);
                     session = new Session(api.Host(), fields, world, (id, bytes) => api.Send(id, ID, bytes), Log);
                     api.AddLeft(session.Leave);
@@ -171,6 +171,7 @@ namespace WinterTogether
                     listScanAt = now + 2;
                 }
                 flatbed.Check();
+                if (!session.Host) world.Progress.Flush();
                 session.Tick(now);
             }
             catch (Exception e)

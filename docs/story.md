@@ -23,6 +23,8 @@ The [field catalog](../src/Sync/Story.cs) has 60 individual variables and 88 ent
 
 The base mod handles events such as picking up the phone, placing an order, paying and starting a race. Winter Together synchronizes the values used by subsequent decisions. It does not force an active conversation to jump to a different line, repeat a payment, run a cutscene, award achievements or replay an NPC's movement. It leaves paychecks, personal working hours, apartment debt and eviction, survival needs and individual skater statistics to the game and the base mod. The base mod translates ice race numbers for each driver and retains control of race results and registration. Intro playback, exact dialogue timing, active call handoff, all scripted endings and guest-initiated branches remain unverified.
 
+The [live milestone tests](milestones.md) cover two specific transitions. A newly joined guest can resume the taxi appointment and flea-market stall waiting states after receiving their host values. The checks target the tested game and multiplayer builds.
+
 ## Two-player checks to run
 
 The [live milestone tests](milestones.md) covered selected values, including the effects of the taxi appointment and stall rental events. The full scenarios below remain unverified. Back up the host's test save before each branch.

@@ -9,7 +9,7 @@ Winter Together is a co-op mod for My Winter Car. It adds shared progression, co
 1. Each player needs a Steam copy of My Winter Car, Steam running, about 2 GB of free space and internet access for installation. Close the game and any open multiplayer lobby.
 2. Run [WinterTogether.exe](https://github.com/Marq-Dev/WinterTogether/releases/latest/download/WinterTogether.exe). Setup prepares a private game copy, installs the mod and opens the multiplayer lobby. Use the **Winter Together** desktop shortcut for future launches.
 3. Leave **My Winter Car** selected and MSCLoader enabled. The initial configuration uses Steam, a private lobby and a separate co-op save named **Winter Together**. Keep the same mod versions on every PC.
-4. One player selects **Host** and invites friends. Other players join through Steam or the lobby with the launcher open. Only accept executable mods from a host you trust. The host owns the persistent world. Have the host make story decisions, bid and pay at auctions.
+4. One player selects **Host** and invites friends. Other players join through Steam or the lobby with the launcher open. Only accept executable mods from a host you trust. The host owns the persistent world. Allow about 20 seconds after everyone loads before starting jobs. Have the host make story decisions, bid and pay at auctions.
 
 | Controls | Action |
 | --- | --- |
@@ -52,6 +52,7 @@ Use Windows with .NET Framework 4.8 and PowerShell 7. The portable suite runs wi
 .\tests\Session.ps1 -Plugin .\dist\WinterTogether.dll -Peers -ObserveSeconds 20
 .\tests\Gameplay.ps1
 .\tests\Milestones.ps1
+.\tests\Milestones.ps1 -Settled
 ```
 
 Live tests create isolated physical game copies and disposable profiles. They compare the original save inventory before and after. Clients use localhost, but the host listens on all interfaces. Run them on a trusted network. Test output stays in `.tools`. To compare against the base mod, use `.\tests\Session.ps1 -Baseline`.
